@@ -40,7 +40,7 @@ def plot_southern_stack(df, save_path):
         daily["Nuclear_Gen_MU"],
         daily["Thermal_Gen_MU"],
         labels=["Hydro (MU)", "Nuclear (MU)", "Thermal (MU)"],
-        colors=["#2b8cbe", "#7bccc4", "#e34a33"],
+        colors=["blue", "green", "red"],
         alpha=0.8,
     )
 
@@ -56,23 +56,41 @@ def plot_southern_stack(df, save_path):
     ax2.set_ylabel("Peak Demand (MW)")
     ax2.grid(False)
 
+    ax1.set_ylim(0, daily["Total_Gen_MU"].max() * 1.18)
+
     max_row = daily.loc[daily["Total_Gen_MU"].idxmax()]
     ax1.annotate(
         f"Max: {max_row['Total_Gen_MU']:.0f} MU",
         xy=(max_row["Date"], max_row["Total_Gen_MU"]),
-        xytext=(max_row["Date"], max_row["Total_Gen_MU"] * 1.07),
-        arrowprops={"arrowstyle": "->", "color": "black"},
+        xytext=(15, 18),
+        textcoords="offset points",
+        arrowprops={"arrowstyle": "->", "color": "black", "lw": 1.2},
+        fontsize=9,
+        fontweight="bold",
     )
 
     h1, l1 = ax1.get_legend_handles_labels()
     h2, l2 = ax2.get_legend_handles_labels()
-    ax1.legend(h1 + h2, l1 + l2, loc="upper left")
+    ax1.legend(
+        h1 + h2,
+        l1 + l2,
+        loc="upper center",
+        bbox_to_anchor=(0.5, 1.13),
+        ncol=5,
+        frameon=True,
+        fontsize=9,
+    )
 
-    plt.title("Southern Region Daily Generation Mix & Peak Demand (2017-2020)", fontweight="bold")
+    ax1.set_title(
+        "Southern Region Daily Generation Mix & Peak Demand (2017-2020)",
+        fontweight="bold",
+        pad=38,
+    )
     plt.tight_layout()
-    fig.savefig(out_path, dpi=300)
+    fig.savefig(out_path, dpi=300, bbox_inches="tight")
     plt.close(fig)
     return out_path
+
 
 
 def plot_corr_and_deficits(df, heatmap_path, regimes_path):
@@ -96,7 +114,6 @@ def plot_corr_and_deficits(df, heatmap_path, regimes_path):
     r_out = Path(regimes_path)
     h_out.parent.mkdir(parents=True, exist_ok=True)
 
-    # 2-panel figure: Heatmap on left, Regional Deficit Boxplot on right
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 5))
     num_cols = ["Thermal_Gen_MU", "Nuclear_Gen_MU", "Hydro_Gen_MU", "Total_Gen_MU", "Peak_Demand_MW", "Deficit_MW"]
     sns.heatmap(df[num_cols].corr(), annot=True, fmt=".2f", cmap="coolwarm", ax=ax1)
@@ -110,7 +127,6 @@ def plot_corr_and_deficits(df, heatmap_path, regimes_path):
     fig.savefig(h_out, dpi=300)
     plt.close(fig)
 
-    # Violin distribution plot for distribution_regimes.png
     fig2, ax = plt.subplots(figsize=(9, 5))
     sns.violinplot(data=df, x="Region", y="clean_energy_ratio", hue="monsoon_hydro_shift", split=True, ax=ax)
     ax.set_title("Clean Energy Ratio Across Regions & Seasons", fontweight="bold")
@@ -167,7 +183,10 @@ def build_plotly_dashboard(df, html_path):
         hover_data=["Peak_Demand_MW", "Deficit_MW"],
         title="Indian Grid Daily Generation Mix Dashboard (2017-2020)",
     )
-    fig.update_xaxes(rangeslider_visible=True)
-    fig.update_layout(height=700)
+    fig.update_layout(
+        height=820,
+        xaxis_rangeslider_visible=True,
+        xaxis_rangeslider_thickness=0.05,
+    )
     fig.write_html(str(out_html), include_plotlyjs="cdn")
     return out_html

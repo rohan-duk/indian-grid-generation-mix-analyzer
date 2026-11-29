@@ -118,16 +118,13 @@ class GridGenerationMixAnalyzer:
 
         sub = self.__data[self.__data["Region"] == region].copy()
 
-        # 2D NumPy array of generation values
         gen_matrix = sub[["Thermal_Gen_MU", "Nuclear_Gen_MU", "Hydro_Gen_MU"]].to_numpy(dtype=float)
         total_vec = sub["Total_Gen_MU"].to_numpy(dtype=float).reshape(-1, 1)
         shares = gen_matrix / total_vec
 
-        # Avoid log(0) by replacing 0 shares with 1 before taking log (0 * log(1) = 0)
         safe_shares = np.where(shares > 1e-12, shares, 1.0)
         shannon_h = -np.sum(shares * np.log(safe_shares), axis=1)
 
-        # Verify against column-by-column calculation using np.allclose
         p_t, p_n, p_h = shares[:, 0], shares[:, 1], shares[:, 2]
         term_t = np.where(p_t > 1e-12, p_t * np.log(np.where(p_t > 1e-12, p_t, 1.0)), 0.0)
         term_n = np.where(p_n > 1e-12, p_n * np.log(np.where(p_n > 1e-12, p_n, 1.0)), 0.0)
@@ -232,7 +229,6 @@ class GridGenerationMixAnalyzer:
         self._require_loaded()
         df = self.__data.copy()
 
-        # Rolling 7-day median baseline on Total_Gen_MU to flag sudden spikes
         df["rolling_7d_median"] = (
             df.groupby("Region")["Total_Gen_MU"]
             .transform(lambda s: s.rolling(window=7, min_periods=1).median())
@@ -305,7 +301,7 @@ class GridGenerationMixAnalyzer:
         return sorted_df.groupby("Energy_Source").head(top_n).reset_index(drop=True)
 
     def southern_aug_vs_may_swing(self):
-        """Compute Southern Region hydro share in August vs May (Viva challenge helper).
+        """Compute Southern Region hydro share in August vs May.
 
         Returns:
             dict: May hydro %, August hydro %, and percentage swing.
